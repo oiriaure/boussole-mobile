@@ -14,7 +14,7 @@ const heureC = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit',
 // Le téléphone reçoit alors sa propre clé d’accès, gardée dans l’app épinglée.
 try { localStorage.removeItem('jeton'); } catch {} // ancien système (3.4)
 let JETON = store('appareil', '');
-const S = { e: store('dernier', null), recu: 0, erreurs: 0, onglet: store('onglet3', 'trader'), faits: {}, ouverts: {}, filtre: 'tous', id: store('gid', 'spx'), tf: 'j', chart: null };
+const S = { e: store('dernier', null), recu: 0, erreurs: 0, onglet: store('onglet4', 'argent'), faits: {}, ouverts: {}, filtre: 'tous', id: store('gid', 'spx'), tf: 'j', chart: null };
 const EPINGLEE = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
@@ -163,8 +163,88 @@ function spark(v) {
 const pastille = (m) => `<span class="pastille c-${m.code}">${esc(m.label)}${['achat', 'vente', 'surveiller'].includes(m.code) && m.conf ? ` ${m.conf} %` : ''}</span>`;
 
 // ---------- 3.18 : DASHBOARD MOBILE (5 onglets en bas, cartes compactes, décisions en un clic)
-const ORDRE = ['trader', 'accueil', 'positions', 'marches', 'equipe'];
-function rendreTrader(e) { if (typeof tableauHTML === 'function') set('#o-trader', tableauHTML(e.trader)); }
+// ---------- 4.3 : L’ESSENTIEL. Trois onglets : Argent (où en est l’argent), Positions (ce qui est en jeu), Alertes (tout ce qui se passe).
+const ORDRE = ['argent', 'positions', 'alertes'];
+const jourC = (t, o = { day: 'numeric', month: 'short' }) => new Date(t).toLocaleDateString('fr-FR', o);
+const quand = (t) => { const d = new Date(t), auj = new Date().toDateString() === d.toDateString(); return auj ? heureC(t) : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const ALERTE_ICO = { achat: '🟢', vente: '💶', proposition: '💡', stop: '🛡️', bilan: '📊', refus: '⛔' };
+const ALERTE_NOM = { achat: 'Achat', vente: 'Vente', proposition: 'Proposition', stop: 'Stop', bilan: 'Bilan', refus: 'Refus' };
+const alertesDe = (T) => (T?.journal || []).filter((x) => ALERTE_ICO[x.type]);
+const titreS = (t, sous = '') => `<h2 class="ess-titre">${esc(t)}${sous ? ` <small>${esc(sous)}</small>` : ''}</h2>`;
+function arret(T) { return T && Date.now() - T.t > 30 * 6e4 ? `<section class="carte ess-alerte"><b>⚠️ Le trader IA est à l’arrêt depuis ${esc(quand(T.t))}</b><p>Aucun PC ne fait tourner Boussole. Ouvre-la sur un ordinateur.</p></section>` : ''; }
+function courbeT(pts, depart) {
+  if (!pts || pts.length < 2) return '';
+  const W = 600, H = 120, xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = xs[0], x1 = xs.at(-1);
+  const lo = Math.min(depart, ...ys), hi = Math.max(depart, ...ys), pad = (hi - lo) * 0.15 || 1, y0 = lo - pad, y1 = hi + pad;
+  const X = (x) => ((x - x0) / (x1 - x0 || 1)) * W, Y = (y) => H - ((y - y0) / (y1 - y0)) * H, d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const c = ys.at(-1) >= depart ? 'var(--vert)' : 'var(--rouge)';
+  return `<svg class="ess-courbe" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(depart).toFixed(1)}" y2="${Y(depart).toFixed(1)}" class="ess-zero"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    <div class="ess-axe"><span>${jourC(x0)}</span><span>départ ${nb(depart, 0)} €</span><span>${jourC(x1)}</span></div>`;
+}
+function rendreArgent(e) {
+  const T = e.trader;
+  if (!T) return set('#o-argent', '<div class="vide"><b>Le trader IA n’a pas encore démarré.</b>Ouvre Boussole sur un ordinateur.</div>');
+  const P = T.positions || [], investi = P.reduce((a, p) => a + p.mise + p.eur, 0), O = (T.objectifs || []).filter((o) => !o.depasse || o.atteint);
+  const J = alertesDe(T), der = J.find((x) => x.type !== 'stop') || J[0], mois = T.mois?.at(-1)?.gain ?? 0;
+  set('#o-argent', `${arret(T)}
+    <section class="carte ess-reel"><b>J-${T.reel?.jours ?? '–'}</b><span>avant les <b>100 € réels</b>${T.reel ? ` · ${jourC(T.reel.date + 'T12:00', { day: 'numeric', month: 'long' })}` : ''}</span></section>
+    <section class="carte ess-hero">
+      <small>Trader IA · 100 € d’essai depuis le ${jourC(T.debut, { day: 'numeric', month: 'long' })}</small>
+      <div class="ess-valeur">${nb(T.valeur)} €</div>
+      <p class="ess-ligne"><b class="${sens(T.total)}">${sg(T.total)} (${pct(T.totalPct, 1)})</b> depuis le départ</p>
+      <div class="ess-duo"><div><small>Aujourd’hui</small><b class="${sens(T.jour)}">${sg(T.jour)}</b></div><div><small>Ce mois-ci</small><b class="${sens(mois)}">${sg(mois)}</b></div></div>
+      ${courbeT(T.courbe, T.depart)}
+      <p class="ess-etat">${T.enCours ? 'Analyse en cours…' : `Prochaine décision : ${T.prochain ? esc(quand(T.prochain)) : '–'}`}${T.pilote ? ` · ${esc(T.pilote)}` : ''}</p>
+    </section>
+    ${O.map((o) => `<section class="carte ess-obj"><div class="ess-obj-h"><b>${esc(o.texte)}</b><small>avant le ${jourC(o.date + 'T12:00', { day: 'numeric', month: 'long' })}</small></div>
+      <div class="ess-barre"><i style="width:${Math.round(Math.max(0, Math.min(1, o.gain / o.cible)) * 100)}%"></i></div>
+      <small><b class="${sens(o.gain)}">${sg(o.gain)}</b> sur +${nb(o.cible, 0)} € · ${o.atteint ? 'atteint ✓' : `reste ${eu(o.reste)} en ${o.jours} jour${o.jours > 1 ? 's' : ''} de bourse`}</small></section>`).join('')}
+    <section class="carte ess-chiffres"><div><small>En positions</small><b>${eu(investi)}</b></div><div><small>Disponible</small><b>${eu(T.dispo)}</b></div>
+      <div><small>Trades gagnants</small><b>${T.stats?.n ? `${T.stats.gagnants}/${T.stats.n}` : '–'}</b></div><div><small>Coût IA ce mois</small><b>${eu(T.coutMois)}</b></div></section>
+    ${der ? `<button class="carte ess-der" data-aller="alertes"><span>${ALERTE_ICO[der.type]}</span><div><small>Dernière action · ${esc(quand(der.t))}</small><p>${esc(der.texte)}</p></div><em>›</em></button>` : ''}`);
+}
+function rendrePositionsT(e) {
+  const T = e.trader, P = T?.positions || [], J = alertesDe(T);
+  const pos = P.map((p) => `<button class="carte ess-pos" data-id="${esc(p.id)}">
+      <header><div><h3>${esc(p.nom)}</h3><small>${eu(p.mise)} misés · depuis le ${jourC(p.depuis)}${p.partiel ? ' · moitié encaissée' : ''}${p.ouvert ? '' : ' · marché fermé'}</small></div>
+        <div class="res"><b class="${sens(p.eur)}">${sg(p.eur)}</b><small class="${sens(p.pct)}">${pct(p.pct, 1)}</small></div></header>
+      ${p.avance != null ? `<div class="ess-rail"><i style="width:${Math.round(p.avance * 100)}%"></i></div>` : ''}
+      <div class="ess-bornes"><span class="down">Stop ${esc(p.stop || 'aucun')}${p.versStop != null ? ` · à ${nb(p.versStop, 1)} %` : ''}</span><span>${esc(p.prixTxt || '')}</span><span class="up">${p.objTxt ? `Objectif ${esc(p.objTxt)}` : 'Objectif libre'}</span></div>
+      ${p.versStop != null && p.versStop < 1.5 ? '<p class="ess-danger">⚠️ Proche du stop</p>' : ''}
+      ${p.raison ? `<p class="ess-raison">${esc(p.raison)}</p>` : ''}</button>`).join('');
+  const props = J.filter((x) => x.type === 'proposition' && Date.now() - x.t < 3 * 864e5).slice(0, 6).map((x) => {
+    const pris = J.some((y) => y.type === 'achat' && y.id === x.id && y.t >= x.t);
+    return `<div class="l"><span>${esc(x.nom || '')}<small>${esc(quand(x.t))}</small></span><b class="${pris ? 'up' : ''}">${pris ? 'achetée par l’IA' : 'pas prise'}</b></div>`; }).join('');
+  const fin = (T?.trades || []).slice(0, 5).map((x) => `<div class="l"><span>${esc(x.nom)}<small>${jourC(x.tFin)} · ${esc(x.motif || '')}</small></span><b class="${sens(x.eur)}">${sg(x.eur)}</b></div>`).join('');
+  set('#o-positions', `${arret(T)}${titreS('En portefeuille', T ? `${P.length} position${P.length > 1 ? 's' : ''} · ${eu(T.dispo)} disponibles` : '')}
+    <div class="pile">${pos || '<div class="vide"><b>Aucune position.</b>L’IA attend une occasion.</div>'}</div>
+    ${props ? `${titreS('Propositions des 3 derniers jours')}<section class="carte liste-c">${props}</section>` : ''}
+    ${fin ? `${titreS('Trades terminés')}<section class="carte liste-c">${fin}</section>` : ''}`);
+}
+function rendreAlertes(e) {
+  const T = e.trader, J = alertesDe(T), A = T?.alertesTel, vu = store('alertesVues', 0);
+  const reglage = A && !store('ntfyOk', false) ? `<section class="carte ess-ntfy"><b>🔔 Recevoir les alertes, même app fermée</b>
+      <ol><li>Installe l’app gratuite <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">ntfy</a>.</li><li>Dans ntfy, touche <b>+</b>, colle ce nom, puis « Subscribe ».</li></ol>
+      <button class="ess-topic" data-copier="${esc(A.topic)}"><code>${esc(A.topic)}</code><span>Copier</span></button>
+      <p class="aide">Nom secret : ne le partage pas. Pour tester : onglet Dashboard du PC, « Envoyer un test ».</p>
+      <button class="lien" data-ntfy-ok>C’est fait, masquer</button></section>` : '';
+  let jour = '';
+  const L = J.map((x) => { const j = new Date(x.t).toDateString(), h = j !== jour ? `<h4 class="ess-jour">${j === new Date().toDateString() ? 'Aujourd’hui' : jourC(x.t, { weekday: 'long', day: 'numeric', month: 'long' })}</h4>` : ''; jour = j;
+    return `${h}<div class="ess-al t-${esc(x.type)}${x.t > vu ? ' neuf' : ''}"><span class="ico">${ALERTE_ICO[x.type]}</span><div><small>${ALERTE_NOM[x.type]} · ${heureC(x.t)}</small><p>${esc(x.texte)}</p></div></div>`; }).join('');
+  set('#o-alertes', `${arret(T)}${reglage}${titreS('Ce qui s’est passé')}<section class="carte ess-fil">${L || '<p class="aide">Rien pour l’instant.</p>'}</section>`);
+  if (S.onglet === 'alertes' && J[0]) save('alertesVues', J[0].t);
+}
+// une nouvelle alerte arrive pendant que l’app est ouverte : petit message et vibration
+let derniereAlerte = alertesDe(S.e?.trader)[0]?.t || 0;
+function surveillerAlertes(e) {
+  const J = alertesDe(e.trader), neuves = J.filter((x) => x.t > derniereAlerte);
+  if (derniereAlerte && neuves.length) { toast(`${ALERTE_ICO[neuves[0].type]} ${neuves[0].nom ? neuves[0].nom + ' : ' : ''}${ALERTE_NOM[neuves[0].type]}`); try { navigator.vibrate?.([30, 60, 30]); } catch {} }
+  if (J[0]) derniereAlerte = Math.max(derniereAlerte, J[0].t);
+}
+document.addEventListener('click', (ev) => {
+  const c = ev.target.closest('[data-copier]'); if (c) { ev.stopPropagation(); navigator.clipboard?.writeText(c.dataset.copier).then(() => toast('Nom copié : colle-le dans ntfy.'), () => toast('Copie impossible : sélectionne le nom à la main.')); return; }
+  if (ev.target.closest('[data-ntfy-ok]')) { ev.stopPropagation(); save('ntfyOk', true); rendre(); }
+}, true);
 const eu = (v, d = 2) => (v == null || !isFinite(v) ? '–' : nb(v, d) + ' €');
 const sg = (v, d = 2) => (v == null || !isFinite(v) ? '–' : (v >= 0 ? '+' : '−') + nb(Math.abs(v), d) + ' €');
 const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.m); toast.m = setTimeout(() => el.classList.remove('on'), 3200); };
@@ -341,20 +421,19 @@ function legende(p) {
 
 // ---------- Rendu général, navigation (barre du bas, glisser du doigt), feuille du graphique
 function pastilles(e) {
-  const D = (e.decisions || []).filter((x) => x.cle && !S.faits[x.cle]).length, vu = store('feedVu', 0), nf = (e.feed || []).filter((x) => x.t > vu).length;
-  const n = { trader: '', accueil: D || '', positions: e.compteurs.pos + (e.pf100?.ouvertes?.length || 0) || '', marches: e.compteurs.opp || '', equipe: S.onglet === 'equipe' ? '' : nf || '', defis: e.defi && !e.defi.ok && !e.defi.echec ? '•' : '' };
+  const vu = store('alertesVues', 0), n = { argent: '', positions: '', alertes: S.onglet === 'alertes' ? '' : alertesDe(e.trader).filter((x) => x.t > vu).length || '' };
   ORDRE.forEach((k) => { const i = $('#n-' + k); if (i) i.textContent = n[k]; });
 }
 function rendre() {
   const e = S.e; if (!e) return;
-  try { ({ trader: rendreTrader, accueil: rendreAccueil, positions: rendrePositions, marches: rendreMarches, equipe: rendreEquipe, defis: rendreDefis }[S.onglet] || rendreAccueil)(e); } catch (err) { console.error(err); }
+  try { surveillerAlertes(e); ({ argent: rendreArgent, positions: rendrePositionsT, alertes: rendreAlertes }[S.onglet] || rendreArgent)(e); } catch (err) { console.error(err); }
   pastilles(e);
   if (!$('#feuille').hidden) rendreGraphique();
 }
 function onglet(o, sens0) {
-  if (!ORDRE.includes(o)) o = 'accueil';
+  if (!ORDRE.includes(o)) o = 'argent';
   const av = ORDRE.indexOf(S.onglet), ap = ORDRE.indexOf(o);
-  S.onglet = o; save('onglet3', o);
+  S.onglet = o; save('onglet4', o);
   $$('#barre button').forEach((b) => b.classList.toggle('on', b.dataset.o === o));
   $$('.onglet').forEach((s) => { const ici = s.id === 'o-' + o; s.hidden = !ici; if (ici) { s.classList.remove('de-g', 'de-d'); void s.offsetWidth; s.classList.add((sens0 ?? ap - av) >= 0 ? 'de-d' : 'de-g'); } });
   $('#vues').scrollTop = 0; rendre();
