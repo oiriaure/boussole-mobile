@@ -29,3 +29,4 @@
 .tb-table { width: 100%; border-collapse: collapse; font-size: 13.5px; } .tb-table td { padding: 7px 0; border-top: 1px solid var(--tb-trait); vertical-align: top; } .tb-table tr:first-child td { border-top: 0; }
 .tb-table td:first-child { color: var(--tb-gris); width: 64px; } .tb-table td:last-child { text-align: right; font-weight: 650; white-space: nowrap; } .tb-table small { display: block; color: var(--tb-gris); font-size: 12px; }
 .tb-vide { margin: 0; color: var(--tb-gris); font-size: 14px; }
+.tb-alerte { grid-column: 1 / -1; border-color: rgba(255, 107, 107, .5); background: rgba(255, 107, 107, .1); } .tb-alerte p { margin: 6px 0 0; font-size: 14px; }

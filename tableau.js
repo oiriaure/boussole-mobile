@@ -35,6 +35,7 @@
     const J = (d.journal || []).map((x) => `<li class="tb-j-${e(x.type)}"><time>${heure(x.t)}</time><span>${e(x.texte)}</span></li>`).join('');
     const T = (d.trades || []).map((x) => `<tr><td>${jour(x.tFin)}</td><td><b>${e(x.nom)}</b><small>${e(x.motif)}</small></td><td class="${cl(x.eur)}">${eu(x.eur)}</td></tr>`).join('');
     return `<div class="tb">
+      ${Date.now() - d.t > 30 * 6e4 ? `<section class="tb-carte tb-alerte"><b>⚠️ Le trader IA est à l’arrêt depuis ${heure(d.t)}</b><p>Aucun PC ne fait tourner Boussole : ouvre-la sur un ordinateur (elle démarre aussi avec Windows).</p></section>` : ''}
       <section class="tb-carte tb-hero">
         <p class="tb-sur">Trader IA · 100 € virtuels depuis le ${jour(d.debut, { day: 'numeric', month: 'long' })}</p>
         <div class="tb-valeur">${n2(d.valeur)} €</div>
