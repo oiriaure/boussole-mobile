@@ -193,7 +193,7 @@ function rendreArgent(e) {
       <div class="ess-valeur">${nb(T.valeur)} €</div>
       <p class="ess-ligne"><b class="${sens(T.total)}">${sg(T.total)} (${pct(T.totalPct, 1)})</b> depuis le départ</p>
       <div class="ess-duo"><div><small>Aujourd’hui</small><b class="${sens(T.jour)}">${sg(T.jour)}</b></div><div><small>Ce mois-ci</small><b class="${sens(mois)}">${sg(mois)}</b></div></div>
-      ${courbeT(T.courbe, T.depart)}
+      ${window.tbGraph ? tbGraph.courbe(T.courbe, T.depart, { H: 150 }) : courbeT(T.courbe, T.depart)}
       <p class="ess-etat">${T.enCours ? 'Analyse en cours…' : `Prochaine décision : ${T.prochain ? esc(quand(T.prochain)) : '–'}`}${T.pilote ? ` · ${esc(T.pilote)}` : ''}</p>
     </section>
     ${O.map((o) => `<section class="carte ess-obj"><div class="ess-obj-h"><b>${esc(o.texte)}</b><small>avant le ${jourC(o.date + 'T12:00', { day: 'numeric', month: 'long' })}</small></div>
@@ -201,6 +201,7 @@ function rendreArgent(e) {
       <small><b class="${sens(o.gain)}">${sg(o.gain)}</b> sur +${nb(o.cible, 0)} € · ${o.atteint ? 'atteint ✓' : `reste ${eu(o.reste)} en ${o.jours} jour${o.jours > 1 ? 's' : ''} de bourse`}</small></section>`).join('')}
     <section class="carte ess-chiffres"><div><small>En positions</small><b>${eu(investi)}</b></div><div><small>Disponible</small><b>${eu(T.dispo)}</b></div>
       <div><small>Trades gagnants</small><b>${T.stats?.n ? `${T.stats.gagnants}/${T.stats.n}` : '–'}</b></div><div><small>Coût IA ce mois</small><b>${eu(T.coutMois)}</b></div></section>
+    ${window.tbGraph && T.ia ? `<div class="tb ess-tb">${tbGraph.sectionIA(T.ia, { court: true }).replace('class="tb-carte tb-ia"', 'class="carte tb-carte tb-ia"')}</div>` : ''}
     ${der ? `<button class="carte ess-der" data-aller="alertes"><span>${ALERTE_ICO[der.type]}</span><div><small>Dernière action · ${esc(quand(der.t))}</small><p>${esc(der.texte)}</p></div><em>›</em></button>` : ''}`);
 }
 function rendrePositionsT(e) {
