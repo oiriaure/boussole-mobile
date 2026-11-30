@@ -56,6 +56,10 @@
   // ---------- L’IA : ce qu’elle coûte (Dashboard de l’ordinateur et onglet Argent de l’iPhone)
   function sectionIA(I, { court = false } = {}) {
     if (!I) return '';
+    // un PC pilote encore en 4.4 envoie l’ancien format : on le lit aussi
+    I = { ...I, mois: I.mois ?? I.coutMois ?? 0, jour: I.jour ?? I.coutJour ?? 0, decisions: I.decisions ?? I.nMois ?? 0,
+      reussite: I.reussite ?? (I.nMois ? Math.round((1 - (I.errMois || 0) / I.nMois) * 100) : null), jours: (I.jours || []).map((x) => ({ ...x, eur: x.eur ?? x.cout ?? 0 })) };
+    if (!I.jours.length) I.jours = [{ j: new Date().toLocaleDateString('sv-SE'), eur: I.jour, ouvre: true }];
     const P = I.payant && I.plafond, part = P ? Math.max(0, Math.min(1, I.mois / I.plafond)) : 0;
     const L = (I.derniers || []).slice(0, court ? 4 : 6).map((x) => `<div class="tbg-dec${x.ok ? '' : ' ko'}"><div><b>${e(String(x.motif || '').replace(/^./, (c) => c.toUpperCase()))}</b><small>${heure(x.t)} · ${x.ok ? (x.n ? `${x.n} action${x.n > 1 ? 's' : ''}` : 'rien fait') : 'échec : ' + e(x.erreur)}</small></div><span>${ct(x.cout)}</span></div>`).join('');
     return `<section class="tb-carte tb-ia"><h3>L’IA : ce qu’elle coûte</h3>
