@@ -32,7 +32,7 @@ body.defile-bas #haut { border-bottom-color: var(--trait); }
 #vues { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding: 4px calc(14px + var(--sd)) calc(var(--barre) + var(--sb) + 24px) calc(14px + var(--sg)); scrollbar-width: none; } #vues::-webkit-scrollbar { display: none; }
 .onglet.de-d { animation: deD .28s cubic-bezier(.2,.8,.2,1); } .onglet.de-g { animation: deG .28s cubic-bezier(.2,.8,.2,1); }
 @keyframes deD { from { opacity: 0; transform: translateX(18px); } } @keyframes deG { from { opacity: 0; transform: translateX(-18px); } }
-#barre { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px calc(8px + var(--sd)) calc(var(--sb) + 6px) calc(8px + var(--sg)); background: rgba(12,22,40,.9); background: color-mix(in srgb, var(--fond-2) 86%, transparent); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); border-top: 1px solid var(--trait); }
+#barre { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px calc(8px + var(--sd)) calc(var(--sb) + 6px) calc(8px + var(--sg)); background: rgba(12,22,40,.9); background: color-mix(in srgb, var(--fond-2) 86%, transparent); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); border-top: 1px solid var(--trait); }
 #barre button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0 2px; min-height: 50px; color: var(--mute); font-size: 10.5px; font-weight: 600; letter-spacing: .01em; transition: color .15s; }
 #barre svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
 #barre button.on { color: var(--encre); } #barre button.on svg { stroke: var(--turquoise); transform: translateY(-1px) scale(1.06); }
@@ -252,3 +252,14 @@ button.carte:active, .tuile:active, .opp:active, .pos:active, .ch:active, .tk:ac
 .ess-al { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--trait); } .ess-jour + .ess-al { border-top: 0; }
 .ess-al .ico { font-size: 18px; line-height: 1.3; } .ess-al p { font-size: 13.5px; line-height: 1.45; margin-top: 1px; }
 .ess-al.neuf small { color: var(--turquoise); font-weight: 650; } .ess-al.t-stop p, .ess-al.t-refus p { color: var(--gris); }
+
+/* 4.8 : onglet IA */
+.ia-now { padding: 13px 15px; } .ia-now-h { display: flex; align-items: center; gap: 9px; } .ia-now-h b { font-size: 14.5px; }
+.ia-now ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; } .ia-now li { font-size: 13px; color: #b8c6d8; line-height: 1.4; padding-left: 19px; } .ia-now li b { color: var(--encre); font-weight: 600; }
+.ia-bourse { margin-top: 10px; padding: 13px 15px; border-left: 4px solid var(--gris); } .ia-bourse.on { border-left-color: var(--vert); } .ia-bourse.off { border-left-color: var(--turquoise); }
+.ia-bourse > b { font-size: 15px; } .ia-bourse > p { font-size: 13px; color: #b8c6d8; margin-top: 3px; line-height: 1.4; }
+.ia-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; } .ia-duo small { display: block; font-size: 11.5px; color: var(--gris); } .ia-duo b { font-size: 15px; }
+.ia-bourses { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } .ia-bourses span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: var(--fond-2); color: var(--gris); } .ia-bourses span.on { color: var(--vert); } .ia-bourses small { font-weight: 500; }
+.ia-cout { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 15px; } .ia-cout small { display: block; font-size: 11.5px; color: var(--gris); } .ia-cout b { font-size: 15px; }
+.ia-pts { padding: 4px 15px; } .ia-pt { padding: 11px 0; border-top: 1px solid var(--trait); } .ia-pt:first-child { border-top: 0; }
+.ia-pt small { font-size: 11.5px; color: var(--gris); } .ia-pt p { font-size: 13.5px; line-height: 1.45; margin-top: 3px; } .ia-pt.ko p { color: var(--rouge); }

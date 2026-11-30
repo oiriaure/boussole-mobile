@@ -164,7 +164,7 @@ const pastille = (m) => `<span class="pastille c-${m.code}">${esc(m.label)}${['a
 
 // ---------- 3.18 : DASHBOARD MOBILE (5 onglets en bas, cartes compactes, décisions en un clic)
 // ---------- 4.3 : L’ESSENTIEL. Trois onglets : Argent (où en est l’argent), Positions (ce qui est en jeu), Alertes (tout ce qui se passe).
-const ORDRE = ['argent', 'positions', 'alertes'];
+const ORDRE = ['argent', 'positions', 'ia', 'alertes'];
 const jourC = (t, o = { day: 'numeric', month: 'short' }) => new Date(t).toLocaleDateString('fr-FR', o);
 const quand = (t) => { const d = new Date(t), auj = new Date().toDateString() === d.toDateString(); return auj ? heureC(t) : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 const ALERTE_ICO = { achat: '🟢', vente: '💶', proposition: '💡', stop: '🛡️', bilan: '📊', refus: '⛔' };
@@ -234,6 +234,24 @@ function rendreAlertes(e) {
     return `${h}<div class="ess-al t-${esc(x.type)}${x.t > vu ? ' neuf' : ''}"><span class="ico">${ALERTE_ICO[x.type]}</span><div><small>${ALERTE_NOM[x.type]} · ${heureC(x.t)}</small><p>${esc(x.texte)}</p></div></div>`; }).join('');
   set('#o-alertes', `${arret(T)}${reglage}${titreS('Ce qui s’est passé')}<section class="carte ess-fil">${L || '<p class="aide">Rien pour l’instant.</p>'}</section>`);
   if (S.onglet === 'alertes' && J[0]) save('alertesVues', J[0].t);
+}
+// ---------- 4.8 : ONGLET IA. Ce que fait l’IA, en un coup d’œil : maintenant, quand elle travaille à plein, ses derniers points, l’équipe.
+function rendreIA(e) {
+  const T = e.trader, O = e.ouverture, M = e.moteur, ia = T?.ia;
+  const actif = /ok|actif/.test(M?.classe || ''), taches = String(M?.detail || '').split(' · ').filter(Boolean);
+  const maintenant = M ? `<section class="carte ia-now"><div class="ia-now-h"><span class="point ${actif ? 'ok' : ''}"></span><b>${esc(M.titre)}</b></div>
+    ${taches.length ? `<ul>${taches.slice(0, 4).map((x) => { const [qui, ...q] = x.split(' : '); return `<li>${q.length ? `<b>${esc(qui)}</b> ${esc(q.join(' : '))}` : esc(x)}</li>`; }).join('')}</ul>` : ''}</section>` : '';
+  const bourse = O ? `<section class="carte ia-bourse ${O.etat}"><b>${esc(O.titre)}</b><p>${esc(O.sous)}</p>
+      <div class="ia-duo"><div><small>${O.plein ? 'IA à plein jusqu’à' : 'IA à plein dès'}</small><b>${O.bascule ? esc(quand(O.bascule)) : '–'}</b></div><div><small>Prochaine décision</small><b>${O.rdv ? esc(quand(O.rdv)) : '–'}</b></div></div>
+      ${(O.bourses || []).length ? `<div class="ia-bourses">${O.bourses.map((x) => `<span class="${x.on ? 'on' : ''}">${esc(x.nom)} <small>${x.on ? `jusqu’à ${heureC(x.ferm)}` : x.ouv ? `ouvre ${esc(quand(x.ouv))}` : 'fermée'}</small></span>`).join('')}</div>` : ''}</section>`
+    : T ? `<section class="carte ia-bourse"><p>${T.enCours ? 'Analyse en cours…' : `Prochaine décision : ${T.prochain ? esc(quand(T.prochain)) : '–'}`}</p></section>` : '';
+  const P = (e.iaPoints || []).filter((x) => x.resume || x.erreur).slice(0, 6);
+  const points = P.map((x) => `<div class="ia-pt${x.erreur ? ' ko' : ''}"><small>${esc(quand(x.t))} · ${esc(x.motif.charAt(0).toUpperCase() + x.motif.slice(1))}${x.n ? ` · ${x.n} action${x.n > 1 ? 's' : ''}` : ''}</small><p>${esc(x.erreur ? 'Échec : ' + x.erreur : x.resume)}</p></div>`).join('');
+  const equipe = (e.bureau || []).slice(0, 8).map((b) => `<div class="fil eq"><time>${heureC(b.t)}</time><span><b>${esc(b.de)}${b.a ? ` → ${esc(b.a)}` : ''}</b><p>${esc(b.texte)}</p></span></div>`).join('');
+  set('#o-ia', `${arret(T)}${titreS('Maintenant', T?.pilote ? `sur ${T.pilote}` : '')}${maintenant}${bourse}
+    ${ia ? `<section class="carte ia-cout"><div><small>Coût aujourd’hui</small><b>${eu(ia.jour ?? ia.coutJour ?? 0)}</b></div><div><small>Ce mois-ci</small><b>${eu(ia.mois ?? ia.coutMois ?? 0)}</b></div><div><small>Décisions ce mois</small><b>${ia.decisions ?? ia.nMois ?? 0}</b></div></section>` : ''}
+    ${titreS('Ses derniers points')}<section class="carte ia-pts">${points || '<p class="aide">Pas encore de point aujourd’hui.</p>'}</section>
+    ${equipe ? `${titreS('L’équipe')}<section class="carte liste-c">${equipe}</section>` : ''}`);
 }
 // une nouvelle alerte arrive pendant que l’app est ouverte : petit message et vibration
 let derniereAlerte = alertesDe(S.e?.trader)[0]?.t || 0;
@@ -422,12 +440,12 @@ function legende(p) {
 
 // ---------- Rendu général, navigation (barre du bas, glisser du doigt), feuille du graphique
 function pastilles(e) {
-  const vu = store('alertesVues', 0), n = { argent: '', positions: '', alertes: S.onglet === 'alertes' ? '' : alertesDe(e.trader).filter((x) => x.t > vu).length || '' };
+  const vu = store('alertesVues', 0), n = { argent: '', positions: '', ia: '', alertes: S.onglet === 'alertes' ? '' : alertesDe(e.trader).filter((x) => x.t > vu).length || '' };
   ORDRE.forEach((k) => { const i = $('#n-' + k); if (i) i.textContent = n[k]; });
 }
 function rendre() {
   const e = S.e; if (!e) return;
-  try { surveillerAlertes(e); ({ argent: rendreArgent, positions: rendrePositionsT, alertes: rendreAlertes }[S.onglet] || rendreArgent)(e); } catch (err) { console.error(err); }
+  try { surveillerAlertes(e); ({ argent: rendreArgent, positions: rendrePositionsT, ia: rendreIA, alertes: rendreAlertes }[S.onglet] || rendreArgent)(e); } catch (err) { console.error(err); }
   pastilles(e);
   if (!$('#feuille').hidden) rendreGraphique();
 }
